@@ -1,9 +1,10 @@
 import 'package:admin_app/features/booking/presentation/screens/booking_list_screen.dart';
 import 'package:admin_app/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:admin_app/features/menu/presentation/screens/menu_management_screen.dart';
-import 'package:admin_app/features/order/presentation/screens/order_list_screen.dart';
+import "package:admin_app/features/order/presentation/screens/order_list_screen.dart";
 import 'package:admin_app/features/review/presentation/screens/review_moderation_screen.dart';
 import 'package:admin_app/features/home/presentation/screens/settings_screen.dart';
+import 'package:admin_app/features/coupon/presentation/screens/coupon_management_screen.dart';
 import 'package:flutter/material.dart';
 
 class AdminMainScreen extends StatefulWidget {
@@ -14,7 +15,20 @@ class AdminMainScreen extends StatefulWidget {
 }
 
 class _AdminMainScreenState extends State<AdminMainScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // SSE requires a cross-platform package like flutter_client_sse for Android/iOS
+    // Removed dart:html to unblock Android compilation
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
 
   final List<Widget> _screens = [
     const DashboardScreen(),
@@ -22,29 +36,52 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
     const OrderListScreen(),
     const BookingListScreen(),
     const ReviewModerationScreen(),
+    const CouponManagementScreen(),
     const SettingsScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Row(
-        children: [
-          _buildSideBar(),
-          Expanded(
-            child: IndexedStack(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 800) {
+          // Mobile/Small Screen Layout
+          return Scaffold(
+            key: _scaffoldKey,
+            appBar: AppBar(
+              title: const Text('Foodie Admin', style: TextStyle(fontWeight: FontWeight.bold)),
+              backgroundColor: const Color(0xFF1A1A2E),
+              foregroundColor: Colors.white,
+            ),
+            drawer: Drawer(child: _buildSideBar(isMobile: true)),
+            body: IndexedStack(
               index: _selectedIndex,
               children: _screens,
             ),
+          );
+        }
+        
+        // Desktop/Tablet Layout
+        return Scaffold(
+          body: Row(
+            children: [
+              _buildSideBar(isMobile: false),
+              Expanded(
+                child: IndexedStack(
+                  index: _selectedIndex,
+                  children: _screens,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildSideBar() {
+  Widget _buildSideBar({required bool isMobile}) {
     return Container(
-      width: 260,
+      width: isMobile ? double.infinity : 260,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -99,7 +136,8 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
           _buildNavItem(2, Icons.shopping_bag_rounded, 'Orders'),
           _buildNavItem(3, Icons.event_seat_rounded, 'Bookings'),
           _buildNavItem(4, Icons.rate_review_rounded, 'Reviews'),
-          _buildNavItem(5, Icons.settings_rounded, 'Settings'),
+          _buildNavItem(5, Icons.local_offer_rounded, 'Coupons'),
+          _buildNavItem(6, Icons.settings_rounded, 'Settings'),
 
           const Spacer(),
 
@@ -134,6 +172,9 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
               return;
             }
             setState(() => _selectedIndex = index);
+            if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+              _scaffoldKey.currentState?.closeDrawer();
+            }
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
